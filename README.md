@@ -7,3 +7,5 @@
 Original styling retained; static examples removed. No live Supabase project was provided, so database execution, browser integration and camera are not live-tested. Directory is limited to 1000 users and dashboard to latest 200 records. Use a test project before real student records.
 
 Updated flow: homepage is public navigation only. Staff sign-in is required on data pages. Registration and edit saves occur only on form.html; directory is read-only except for the link to edit. Existing schema is unchanged.
+
+Registration now displays immediately. Staff credentials are requested only on first save if no session exists. Existing RLS and schema remain unchanged.

@@ -38,7 +38,7 @@
   <div class="container-card">
     <div class="card-title-banner">Register New User</div>
     
-    <form action="#" method="post">
+    <form action="#" method="post" onsubmit="return false">
       <!-- Mapped to "USER" table columns -->
       <div class="form-group">
         <label for="barcode">Student ID / Barcode *</label>
@@ -70,7 +70,7 @@
         </select>
       </div>
 
-      <button type="submit" class="btn-main" style="margin-top: 15px;">Save User</button>
+      <button type="submit" disabled class="btn-main" style="margin-top: 15px;">Save User</button>
       <a href="list.html" style="display: block; margin-top: 10px; color: #666; font-size: 13px; text-decoration: none;">Cancel / Back to Directory</a>
     </form>
 
