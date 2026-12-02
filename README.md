@@ -5,3 +5,5 @@
 4. Serve this folder with VS Code Live Server, or `python -m http.server 8000` and open http://localhost:8000. Deploy the folder to an HTTPS static host for camera access. Internet is needed for Supabase and CDN libraries.
 5. Sign in, register a test user, scan the barcode manually or by camera, check directory and logs, change status and test again. Unknown barcodes are logged as Mismatch. Delete preserves logs. All authorized staff have identical permissions; no public student data access. Camera scans stop after each read; restart for the next student. Barcode alone is not proof of identity.
 Original styling retained; static examples removed. No live Supabase project was provided, so database execution, browser integration and camera are not live-tested. Directory is limited to 1000 users and dashboard to latest 200 records. Use a test project before real student records.
+
+Updated flow: homepage is public navigation only. Staff sign-in is required on data pages. Registration and edit saves occur only on form.html; directory is read-only except for the link to edit. Existing schema is unchanged.
