@@ -306,3 +306,10 @@ th {
 #manual {margin-top:12px;text-align:left;}
 #manual input {width:100%;box-sizing:border-box;padding:12px;border:1px solid #ccc;border-radius:8px;margin:6px 0;}
 .scan-help,#result {margin:10px 0;overflow-wrap:anywhere;}
+
+#reader.camera-box { background:#101820; min-height:150px; margin-bottom:8px; border:1px solid #b0c4de; position:relative; }
+#reader:empty { aspect-ratio: 3 / 1; }
+#reader:empty::after { content:''; position:absolute; inset:23% 6%; border:2px solid #fff; border-radius:4px; }
+#reader video { display:block; width:100%; height:auto; object-fit:contain; }
+#zoom { width:100%; }
+#focus:disabled { opacity:.55; }

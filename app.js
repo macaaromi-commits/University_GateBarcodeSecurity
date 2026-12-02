@@ -21,18 +21,29 @@ async function main(){
  }else if(page==='scan.html'){
  const gate=$('.gate-selector'), button=$('#camera'), result=$('#result'), banner=$('#scan-status');
  let busy=false, scanner=null, changing=false;
+ const reader=$('#reader'), focus=$('#focus'), lens=$('#lens'), zoom=$('#zoom'), zoomWrap=$('#zoom-wrap');
  const normalize=code=>{const value=String(code).trim();if(!/^\d{9}$/.test(value))throw Error('Invalid student barcode. Expected a 9-digit student number.');return value};
- const stop=async()=>{if(scanner){await scanner.stop();scanner.clear();scanner=null;}button.textContent='Start camera';};
- const scan=async raw=>{if(busy)return;busy=true;try{const code=normalize(raw);$('#scan-input').value=code;if(scanner)await stop();banner.textContent='CHECKING...';result.textContent='Student number: '+code;const r=check(await db.rpc('scan_barcode',{p_barcode:code,p_gate_id:Number(gate.value)}));banner.textContent=r.status.toUpperCase();result.textContent=`${r.status} — ${r.name??r.barcode} | Student No. ${r.barcode} | ${r.course??''} | ${r.gate} | ${r.remarks}`;}catch(e){banner.textContent='SCAN ERROR';result.textContent=e.message;}finally{busy=false}};
- $('#manual').onsubmit=run(async()=>scan($('#scan-input').value));
- button.onclick=run(async()=>{if(changing||busy)return;changing=true;button.disabled=true;try{if(scanner){await stop();banner.textContent='SCAN';return;}if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)throw Error('Camera requires HTTPS or localhost. Open with Live Server on this device or use HTTPS hosting.');if(!window.Html5Qrcode)await new Promise((resolve,reject)=>{const script=el('script');script.src='https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';script.onload=resolve;script.onerror=()=>reject(Error('Scanner library could not load. Check internet connection.'));document.head.append(script)});
- const F=window.Html5QrcodeSupportedFormats;scanner=new window.Html5Qrcode('reader',{formatsToSupport:[F.CODE_128,F.CODE_39,F.CODE_93,F.CODABAR,F.ITF,F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E],verbose:false});
- const options={fps:15,qrbox:(w,h)=>({width:Math.floor(w*.92),height:Math.floor(Math.min(h*.65,w*.42))}),aspectRatio:1.5};
- const decoded=code=>{if(changing||busy)return;try{normalize(code)}catch(e){result.textContent=e.message;return}void scan(code)};
- try{await scanner.start({facingMode:'environment'},options,decoded,()=>{});}catch(e){if(/NotAllowed|Permission|denied/i.test(String(e)))throw e;await scanner.start({facingMode:'user'},options,decoded,()=>{});}
- button.textContent='Stop camera';banner.textContent='SCANNING...';result.textContent='Align the full barcode horizontally inside the scanning area.';
- }catch(e){if(scanner){try{if(scanner.isScanning)await scanner.stop();scanner.clear()}catch{}scanner=null;}button.textContent='Start camera';banner.textContent='CAMERA ERROR';result.textContent='Camera could not start: '+(e.message??String(e))+' — allow camera access in browser settings.';}finally{changing=false;button.disabled=false}});
- window.addEventListener('pagehide',()=>{if(scanner?.isScanning)scanner.stop().catch(()=>{})});
+ const track=()=>reader.querySelector('video')?.srcObject?.getVideoTracks()[0];
+ const capabilities=()=>track()?.getCapabilities?.()??{};
+ const release=()=>{for(const t of reader.querySelector('video')?.srcObject?.getTracks()??[])t.stop()};
+ const stop=async()=>{if(scanner){try{if(scanner.isScanning)await scanner.stop()}finally{release();try{scanner.clear()}catch{}scanner=null;reader.replaceChildren()}}focus.disabled=true;zoomWrap.hidden=true;button.textContent='Start camera';lens.disabled=false;};
+ const applyFocus=async()=>{const t=track(), caps=capabilities();if(!t)return;const modes=caps.focusMode??[];const mode=modes.includes('continuous')?'continuous':modes.includes('single-shot')?'single-shot':null;if(!mode){result.textContent='Native autofocus only on this browser. Move the ID farther away, then slowly closer.';return;}try{await t.applyConstraints({advanced:[{focusMode:mode}]});result.textContent='Focus requested. Hold the ID steady.'}catch(e){result.textContent='Focus control unavailable. Move the ID farther away.'}};
+ focus.onclick=applyFocus;reader.addEventListener('click',()=>{if(scanner?.isScanning)void applyFocus()});
+ zoom.oninput=async()=>{try{await track()?.applyConstraints({advanced:[{zoom:Number(zoom.value)}]})}catch{result.textContent='Zoom not supported by this camera.'}};
+ const scan=async raw=>{if(busy)return;busy=true;button.disabled=true;try{const code=normalize(raw);$('#scan-input').value=code;if(scanner)await stop();banner.textContent='CHECKING...';result.textContent='Student number: '+code;const r=check(await db.rpc('scan_barcode',{p_barcode:code,p_gate_id:Number(gate.value)}));banner.textContent=r.status.toUpperCase();result.textContent=`${r.status} — ${r.name??r.barcode} | Student No. ${r.barcode} | ${r.course??''} | ${r.gate} | ${r.remarks}`;}catch(e){banner.textContent='SCAN ERROR';result.textContent=e.message;}finally{busy=false;button.disabled=false}};
+ $('#manual').onsubmit=run(async()=>{if(!changing)await scan($('#scan-input').value)});
+ button.onclick=async()=>{if(changing||busy)return;changing=true;button.disabled=true;try{if(scanner){await stop();banner.textContent='SCAN';return;}if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)throw Error('Camera requires HTTPS on iPhone/iPad. Open the deployed HTTPS URL directly in Safari (not a LAN HTTP address).');if(!window.Html5Qrcode)throw Error('Scanner library did not load. Reload the page with internet access.');
+ const F=window.Html5QrcodeSupportedFormats;scanner=new window.Html5Qrcode('reader',{formatsToSupport:[F.CODE_128,F.CODE_39,F.CODE_93,F.CODABAR,F.ITF,F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E],useBarCodeDetectorIfSupported:false,verbose:false});
+ // Native camera aspect ratio; only the decoding region is rectangular.
+ const options={fps:10,qrbox:(w,h)=>({width:Math.floor(w*.88),height:Math.floor(Math.min(h*.5,w*.28))}),disableFlip:false};
+ const decoded=code=>{if(changing||busy)return;try{normalize(code)}catch{return}void scan(code)};
+ lens.disabled=true;
+ await scanner.start({facingMode:{ideal:lens.value}},options,decoded,()=>{});
+ button.textContent='Stop camera';banner.textContent='SCANNING...';result.textContent='Align the entire barcode horizontally. Hold the ID steady.';focus.disabled=false;
+ const caps=capabilities();if(caps.zoom&&caps.zoom.max>caps.zoom.min){zoom.min=caps.zoom.min;zoom.max=caps.zoom.max;zoom.step=caps.zoom.step||.1;zoom.value=track()?.getSettings?.().zoom??caps.zoom.min;zoomWrap.hidden=false;}
+ if((caps.focusMode??[]).includes('continuous'))void track().applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
+ }catch(e){try{await stop()}catch{}banner.textContent='CAMERA ERROR';const detail=e.message??String(e);result.textContent='Camera could not start: '+detail+' — check Safari camera permissions, close other camera apps, or select the other camera and try again.';}finally{changing=false;button.disabled=false}};
+ window.addEventListener('pagehide',()=>{release();if(scanner?.isScanning)scanner.stop().catch(()=>{})});
  gate.replaceChildren();for(const g of check(await db.from('gate_checkpoint').select('*').order('id'))){const o=el('option',`${g.campus} — ${g.name} (${g.status})`);o.value=g.id;o.disabled=g.status==='Closed';gate.append(o)}
  const open=[...gate.options].find(o=>!o.disabled);if(open){gate.value=open.value;button.disabled=false;$('#manual button').disabled=false;}else{result.textContent='No open checkpoint available.';}
 
