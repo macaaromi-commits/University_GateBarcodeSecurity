@@ -320,3 +320,97 @@ th {
 #reader.live {aspect-ratio:auto;}
 #reader.live #camera-video {height:auto;}
 #reader.live .barcode-guide {display:block;}
+
+
+/* Scanner viewport fix */
+.camera-box {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  aspect-ratio: 4 / 3;
+  min-height: 260px;
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.camera-box.live {
+  border-style: solid;
+}
+
+#camera-video {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  border-radius: 8px;
+  background: #0f172a;
+}
+
+.barcode-guide {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 82%;
+  height: 28%;
+  transform: translate(-50%, -50%);
+  border: 3px solid rgba(255,255,255,0.95);
+  border-radius: 12px;
+  box-shadow: 0 0 0 9999px rgba(11, 61, 92, 0.18);
+  pointer-events: none;
+}
+
+.scan-help {
+  font-size: 13px;
+  color: var(--color-primary);
+  margin-bottom: 14px;
+}
+
+#result {
+  margin: 10px 0 16px;
+  font-size: 14px;
+  color: var(--color-primary);
+}
+
+#manual {
+  margin-top: 10px;
+}
+
+#manual label,
+#zoom-wrap label,
+.container-card label {
+  display: block;
+  text-align: left;
+  font-weight: 600;
+  color: var(--color-primary);
+  margin-bottom: 6px;
+}
+
+#manual input,
+.gate-selector,
+#zoom {
+  width: 100%;
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border: 1px solid #b7c5d4;
+  border-radius: 10px;
+  font-size: 15px;
+}
+
+@media (max-width: 480px) {
+  .container-card {
+    padding: 24px 16px;
+  }
+
+  .camera-box {
+    aspect-ratio: 4 / 3;
+    min-height: 230px;
+  }
+
+  .barcode-guide {
+    width: 84%;
+    height: 24%;
+  }
+}
