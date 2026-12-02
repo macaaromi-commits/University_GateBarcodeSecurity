@@ -25,7 +25,10 @@
     <!-- Dynamic Status Indicator: Displays "SCAN" when idle, switches to "SCANNING..." during active read -->
     <div class="status-banner" id="scan-status">SCAN</div>
     
-    <div class="camera-box" id="reader"></div><button id="camera" type="button">Start camera</button><form id="manual"><input id="scan-input" maxlength="32" required placeholder="Scan or enter barcode"><button class="btn-main">Validate barcode</button></form><p id="result" aria-live="polite"></p>
+    <div class="camera-box" id="reader"></div>
+    <button id="camera" class="btn-main" type="button" disabled>Start camera</button>
+    <p class="scan-help">Allow camera access, then hold the entire ID barcode horizontally in view.</p>
+    <form id="manual"><label for="scan-input">Student number (manual entry)</label><input id="scan-input" type="text" inputmode="numeric" pattern="[0-9]{9}" maxlength="9" required placeholder="9-digit student number"><button class="btn-main" disabled>Validate barcode</button></form><p id="result" role="status" aria-live="polite"></p>
 
     <a href="dashboard.html" class="btn-main">VIEW GATE LOGS</a>
 
@@ -37,5 +40,5 @@
     
   </div>
 
-<script type="module" src="app.js?v=20261202fix"></script>
+<script type="module" src="app.js?v=barcode20261202"></script>
 </body></html>

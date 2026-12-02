@@ -19,10 +19,23 @@ async function main(){
  }else if(page==='dashboard.html'){
  const rows=check(await db.from('entry_log').select('*,gate_checkpoint(name)').order('scan_time',{ascending:false}).limit(200));for(const r of rows){const tr=el('tr');fill(tr,[new Date(r.scan_time).toLocaleString('en-PH',{timeZone:'Asia/Manila'}),r.name,r.barcode,r.gate_checkpoint?.name,r.status]);$('tbody').append(tr)}say(`${rows.length} latest records shown. Reload to refresh.`);
  }else if(page==='scan.html'){
- const gate=$('.gate-selector');gate.replaceChildren();for(const g of check(await db.from('gate_checkpoint').select('*').order('id'))){const o=el('option',`${g.campus} — ${g.name} (${g.status})`);o.value=g.id;o.disabled=g.status==='Closed';gate.append(o)}
- let busy=false,scanner=null;const scan=async code=>{if(busy)return;busy=true;$('#scan-status').textContent='SCANNING...';try{const r=check(await db.rpc('scan_barcode',{p_barcode:code,p_gate_id:Number(gate.value)}));$('#result').textContent=`${r.status} — ${r.name??r.barcode} | ${r.course??''} | ${r.gate} | ${r.remarks}`;$('#scan-status').textContent=r.status.toUpperCase();$('#scan-input').value=''}finally{busy=false}};
- $('#manual').onsubmit=run(async()=>scan($('#scan-input').value.trim()));
- $('#camera').onclick=run(async()=>{if(scanner){await scanner.stop();scanner=null;$('#camera').textContent='Start camera';return;}if(!window.Html5Qrcode){await new Promise((resolve,reject)=>{const s=el('script');s.src='https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';s.onload=resolve;s.onerror=()=>reject(Error('Camera library failed to load'));document.head.append(s)})}scanner=new window.Html5Qrcode('reader');try{await scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:220,height:100}},async code=>{if(busy)return;busy=true;try{await scanner.stop();scanner=null;$('#camera').textContent='Start camera';busy=false;await scan(code)}catch(e){busy=false;say(e.message)}},()=>{});$('#camera').textContent='Stop camera'}catch(e){scanner=null;throw e}});
+ const gate=$('.gate-selector'), button=$('#camera'), result=$('#result'), banner=$('#scan-status');
+ let busy=false, scanner=null, changing=false;
+ const normalize=code=>{const value=String(code).trim();if(!/^\d{9}$/.test(value))throw Error('Invalid student barcode. Expected a 9-digit student number.');return value};
+ const stop=async()=>{if(scanner){await scanner.stop();scanner.clear();scanner=null;}button.textContent='Start camera';};
+ const scan=async raw=>{if(busy)return;busy=true;try{const code=normalize(raw);$('#scan-input').value=code;if(scanner)await stop();banner.textContent='CHECKING...';result.textContent='Student number: '+code;const r=check(await db.rpc('scan_barcode',{p_barcode:code,p_gate_id:Number(gate.value)}));banner.textContent=r.status.toUpperCase();result.textContent=`${r.status} — ${r.name??r.barcode} | Student No. ${r.barcode} | ${r.course??''} | ${r.gate} | ${r.remarks}`;}catch(e){banner.textContent='SCAN ERROR';result.textContent=e.message;}finally{busy=false}};
+ $('#manual').onsubmit=run(async()=>scan($('#scan-input').value));
+ button.onclick=run(async()=>{if(changing||busy)return;changing=true;button.disabled=true;try{if(scanner){await stop();banner.textContent='SCAN';return;}if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)throw Error('Camera requires HTTPS or localhost. Open with Live Server on this device or use HTTPS hosting.');if(!window.Html5Qrcode)await new Promise((resolve,reject)=>{const script=el('script');script.src='https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';script.onload=resolve;script.onerror=()=>reject(Error('Scanner library could not load. Check internet connection.'));document.head.append(script)});
+ const F=window.Html5QrcodeSupportedFormats;scanner=new window.Html5Qrcode('reader',{formatsToSupport:[F.CODE_128,F.CODE_39,F.CODE_93,F.CODABAR,F.ITF,F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E],verbose:false});
+ const options={fps:15,qrbox:(w,h)=>({width:Math.floor(w*.92),height:Math.floor(Math.min(h*.65,w*.42))}),aspectRatio:1.5};
+ const decoded=code=>{if(changing||busy)return;try{normalize(code)}catch(e){result.textContent=e.message;return}void scan(code)};
+ try{await scanner.start({facingMode:'environment'},options,decoded,()=>{});}catch(e){if(/NotAllowed|Permission|denied/i.test(String(e)))throw e;await scanner.start({facingMode:'user'},options,decoded,()=>{});}
+ button.textContent='Stop camera';banner.textContent='SCANNING...';result.textContent='Align the full barcode horizontally inside the scanning area.';
+ }catch(e){if(scanner){try{if(scanner.isScanning)await scanner.stop();scanner.clear()}catch{}scanner=null;}button.textContent='Start camera';banner.textContent='CAMERA ERROR';result.textContent='Camera could not start: '+(e.message??String(e))+' — allow camera access in browser settings.';}finally{changing=false;button.disabled=false}});
+ window.addEventListener('pagehide',()=>{if(scanner?.isScanning)scanner.stop().catch(()=>{})});
+ gate.replaceChildren();for(const g of check(await db.from('gate_checkpoint').select('*').order('id'))){const o=el('option',`${g.campus} — ${g.name} (${g.status})`);o.value=g.id;o.disabled=g.status==='Closed';gate.append(o)}
+ const open=[...gate.options].find(o=>!o.disabled);if(open){gate.value=open.value;button.disabled=false;$('#manual button').disabled=false;}else{result.textContent='No open checkpoint available.';}
+
  }
 }
 main().catch(e=>say(e.message));

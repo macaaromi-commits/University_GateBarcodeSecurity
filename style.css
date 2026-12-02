@@ -300,3 +300,9 @@ th {
   font-size: 13px;
   font-weight: 600;
 }
+
+#reader.camera-box {padding:0; overflow:hidden; min-height:180px; width:100%; box-sizing:border-box;}
+#reader video {width:100%; object-fit:contain;}
+#manual {margin-top:12px;text-align:left;}
+#manual input {width:100%;box-sizing:border-box;padding:12px;border:1px solid #ccc;border-radius:8px;margin:6px 0;}
+.scan-help,#result {margin:10px 0;overflow-wrap:anywhere;}
