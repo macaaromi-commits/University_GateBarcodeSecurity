@@ -25,9 +25,7 @@
     <!-- Dynamic Status Indicator: Displays "SCAN" when idle, switches to "SCANNING..." during active read -->
     <div class="status-banner" id="scan-status">SCAN</div>
     
-    <div class="camera-box">
-      The scanning camera will appear here.
-    </div>
+    <div class="camera-box" id="reader"></div><button id="camera" type="button">Start camera</button><form id="manual"><input id="scan-input" maxlength="32" required placeholder="Scan or enter barcode"><button class="btn-main">Validate barcode</button></form><p id="result" aria-live="polite"></p>
 
     <a href="dashboard.html" class="btn-main">VIEW GATE LOGS</a>
 
@@ -36,40 +34,8 @@
     </div>
 
     <!-- Static Prototype Triggers to preview both Pop-Up states without JS -->
-    <div class="demo-triggers">
-      <span>Preview Scan Result Pop-Up:</span><br>
-      <a href="#modal-verified" class="trigger-pass">Simulate Granted</a>
-      <a href="#modal-denied" class="trigger-fail">Simulate Denied</a>
-    </div>
+    
   </div>
 
-  <!-- POP-UP 1: GRANTED / VERIFIED STUDENT -->
-  <div id="modal-verified" class="modal-overlay">
-    <div class="modal-box">
-      <div class="status-banner status-verified">VERIFIED STUDENT</div>
-      <div class="modal-icon" style="color: var(--color-success);">&#10004;</div>
-      <p style="font-weight: 700; font-size: 16px; margin-bottom: 4px;">Maria Santos</p>
-      <p style="font-size: 13px; color: #555; margin-bottom: 20px;">202410472 &bull; BS Information Technology<br>Status: <strong>Granted</strong> at Main Gate</p>
-      <a href="#" class="btn-main">SCAN NEXT</a>
-      <div class="nav-links">
-        <a href="dashboard.html">View Logs Dashboard</a>
-      </div>
-    </div>
-  </div>
-
-  <!-- POP-UP 2: DENIED / SUSPENDED / MISMATCH -->
-  <div id="modal-denied" class="modal-overlay">
-    <div class="modal-box">
-      <div class="status-banner status-denied">ACCESS DENIED</div>
-      <div class="modal-icon" style="color: var(--color-error);">&#10006;</div>
-      <p style="font-weight: 700; font-size: 16px; margin-bottom: 4px; color: var(--color-error);">Pedro Gomez (202510112)</p>
-      <p style="font-size: 13px; color: #555; margin-bottom: 20px;">Account Status: <strong>Suspended</strong> (Logged as <em>Denied</em>). Please verify at the security desk.</p>
-      <a href="#" class="btn-main" style="background-color: var(--color-error);">TRY AGAIN</a>
-      <div class="nav-links">
-        <a href="dashboard.html">View Logs Dashboard</a>
-      </div>
-    </div>
-  </div>
-
-</body>
-</html>
+<script type="module" src="app.js"></script>
+</body></html>
