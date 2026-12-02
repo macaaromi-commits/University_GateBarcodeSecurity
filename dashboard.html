@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Logs - PSU Gate Security</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <div class="app-header">
+    <img src="images/PSU-logo-vector.png" alt="PSU Logo">
+    <h1>Partido State University</h1>
+    <p>Goa, Camarines Sur</p>
+  </div>
+
+  <div class="container-card" style="max-width: 600px;">
+    <div class="card-title-banner">Entry Logs Dashboard</div>
+    
+    <div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; margin-bottom: 12px; color: var(--color-primary);">
+      <span>DATE: NOVEMBER 9, 2026</span>
+      <span>CHECKPOINT: MAIN GATE</span>
+    </div>
+
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Name</th>
+            <th>Student No.</th>
+            <th>Gate</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>07:05:12</td>
+            <td>Maria Santos</td>
+            <td>202410472</td>
+            <td>Main Gate</td>
+            <td><span class="badge badge-granted">Granted</span></td>
+          </tr>
+          <tr>
+            <td>07:11:40</td>
+            <td>Juan Dela Cruz</td>
+            <td>202410519</td>
+            <td>Main Gate</td>
+            <td><span class="badge badge-granted">Granted</span></td>
+          </tr>
+          <tr>
+            <td>07:20:03</td>
+            <td>Pedro Gomez</td>
+            <td>202510112</td>
+            <td>Main Gate</td>
+            <td><span class="badge badge-denied">Denied</span></td>
+          </tr>
+          <tr>
+            <td>08:44:55</td>
+            <td>Ana Reyes</td>
+            <td>202210099</td>
+            <td>Back Gate</td>
+            <td><span class="badge badge-mismatch">Mismatch</span></td>
+          </tr>
+          <tr>
+            <td>12:02:18</td>
+            <td>Maria Santos</td>
+            <td>202410472</td>
+            <td>Back Gate</td>
+            <td><span class="badge badge-granted">Granted</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="nav-links" style="margin-top: 25px;">
+      <a href="index.html">⬅ Home</a>
+      <a href="list.html">Manage Users Directory ➡</a>
+    </div>
+  </div>
+
+</body>
+</html>
