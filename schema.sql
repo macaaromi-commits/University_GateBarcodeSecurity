@@ -22,4 +22,6 @@ insert into public.entry_log(user_id,gate_id,barcode,name,status,remarks) values
 return jsonb_build_object('name',u.name,'course',u.course,'barcode',trim(p_barcode),'gate',g.name,'status',s,'remarks',r); end $$;
 revoke all on function public.save_user(bigint,text,text,text,text,text),public.delete_user(bigint),public.scan_barcode(text,integer) from public, anon;
 grant execute on function public.save_user(bigint,text,text,text,text,text),public.delete_user(bigint),public.scan_barcode(text,integer) to authenticated;
+grant execute on function public.save_user(bigint,text,text,text,text,text), public.scan_barcode(text,integer) to anon;
+notify pgrst, 'reload schema';
 commit;
