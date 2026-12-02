@@ -23,27 +23,27 @@ async function main(){
  let busy=false, scanner=null, changing=false;
  const reader=$('#reader'), focus=$('#focus'), lens=$('#lens'), zoom=$('#zoom'), zoomWrap=$('#zoom-wrap');
  const normalize=code=>{const value=String(code).trim();if(!/^\d{9}$/.test(value))throw Error('Invalid student barcode. Expected a 9-digit student number.');return value};
- const track=()=>reader.querySelector('video')?.srcObject?.getVideoTracks()[0];
- const capabilities=()=>track()?.getCapabilities?.()??{};
- const release=()=>{for(const t of reader.querySelector('video')?.srcObject?.getTracks()??[])t.stop()};
- const stop=async()=>{if(scanner){try{if(scanner.isScanning)await scanner.stop()}finally{release();try{scanner.clear()}catch{}scanner=null;reader.replaceChildren()}}focus.disabled=true;zoomWrap.hidden=true;button.textContent='Start camera';lens.disabled=false;};
- const applyFocus=async()=>{const t=track(), caps=capabilities();if(!t)return;const modes=caps.focusMode??[];const mode=modes.includes('continuous')?'continuous':modes.includes('single-shot')?'single-shot':null;if(!mode){result.textContent='Native autofocus only on this browser. Move the ID farther away, then slowly closer.';return;}try{await t.applyConstraints({advanced:[{focusMode:mode}]});result.textContent='Focus requested. Hold the ID steady.'}catch(e){result.textContent='Focus control unavailable. Move the ID farther away.'}};
- focus.onclick=applyFocus;reader.addEventListener('click',()=>{if(scanner?.isScanning)void applyFocus()});
- zoom.oninput=async()=>{try{await track()?.applyConstraints({advanced:[{zoom:Number(zoom.value)}]})}catch{result.textContent='Zoom not supported by this camera.'}};
- const scan=async raw=>{if(busy)return;busy=true;button.disabled=true;try{const code=normalize(raw);$('#scan-input').value=code;if(scanner)await stop();banner.textContent='CHECKING...';result.textContent='Student number: '+code;const r=check(await db.rpc('scan_barcode',{p_barcode:code,p_gate_id:Number(gate.value)}));banner.textContent=r.status.toUpperCase();result.textContent=`${r.status} — ${r.name??r.barcode} | Student No. ${r.barcode} | ${r.course??''} | ${r.gate} | ${r.remarks}`;}catch(e){banner.textContent='SCAN ERROR';result.textContent=e.message;}finally{busy=false;button.disabled=false}};
+ const video=$('#camera-video'), canvas=document.createElement('canvas');
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});
+ let stream=null,timer=null,decoder=null;
+ const track=()=>stream?.getVideoTracks()[0];
+ const capabilities=()=>{try{return track()?.getCapabilities?.()??{}}catch{return {}}};
+ const stop=()=>{clearTimeout(timer);timer=null;stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;reader.classList.remove('live');focus.disabled=true;zoomWrap.hidden=true;button.textContent='Start camera';lens.disabled=false;};
+ const applyFocus=async()=>{const modes=capabilities().focusMode??[];const mode=modes.includes('continuous')?'continuous':modes.includes('single-shot')?'single-shot':null;if(!mode){result.textContent='Native autofocus: move the ID farther away, then slowly closer.';return;}try{await track().applyConstraints({advanced:[{focusMode:mode}]});result.textContent='Focus requested.'}catch{result.textContent='Focus control unavailable; use native autofocus.'}};
+ focus.onclick=applyFocus;reader.onclick=()=>{if(stream)void applyFocus()};
+ zoom.oninput=async()=>{try{await track()?.applyConstraints({advanced:[{zoom:Number(zoom.value)}]})}catch{result.textContent='Zoom unavailable.'}};
+ const scan=async raw=>{if(busy)return;busy=true;button.disabled=true;try{const code=normalize(raw);$('#scan-input').value=code;stop();banner.textContent='CHECKING...';result.textContent='Student number: '+code;const r=check(await db.rpc('scan_barcode',{p_barcode:code,p_gate_id:Number(gate.value)}));banner.textContent=r.status.toUpperCase();result.textContent=`${r.status} — ${r.name??r.barcode} | Student No. ${r.barcode} | ${r.course??''} | ${r.gate} | ${r.remarks}`;}catch(e){banner.textContent='SCAN ERROR';result.textContent=e.message;}finally{busy=false;button.disabled=false}};
  $('#manual').onsubmit=run(async()=>{if(!changing)await scan($('#scan-input').value)});
- button.onclick=async()=>{if(changing||busy)return;changing=true;button.disabled=true;try{if(scanner){await stop();banner.textContent='SCAN';return;}if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)throw Error('Camera requires HTTPS on iPhone/iPad. Open the deployed HTTPS URL directly in Safari (not a LAN HTTP address).');if(!window.Html5Qrcode)throw Error('Scanner library did not load. Reload the page with internet access.');
- const F=window.Html5QrcodeSupportedFormats;scanner=new window.Html5Qrcode('reader',{formatsToSupport:[F.CODE_128,F.CODE_39,F.CODE_93,F.CODABAR,F.ITF,F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E],useBarCodeDetectorIfSupported:false,verbose:false});
- // Native camera aspect ratio; only the decoding region is rectangular.
- const options={fps:10,qrbox:(w,h)=>({width:Math.floor(w*.88),height:Math.floor(Math.min(h*.5,w*.28))}),disableFlip:false};
- const decoded=code=>{if(changing||busy)return;try{normalize(code)}catch{return}void scan(code)};
- lens.disabled=true;
- await scanner.start({facingMode:{ideal:lens.value}},options,decoded,()=>{});
- button.textContent='Stop camera';banner.textContent='SCANNING...';result.textContent='Align the entire barcode horizontally. Hold the ID steady.';focus.disabled=false;
+ const tick=()=>{if(!stream||busy)return;try{if(video.readyState>=2&&video.videoWidth){const w=video.videoWidth,h=video.videoHeight,cw=Math.floor(w*.88),ch=Math.floor(h*.30);canvas.width=cw;canvas.height=ch;ctx.drawImage(video,(w-cw)/2,(h-ch)/2,cw,ch,0,0,cw,ch);const Z=window.ZXing;const bitmap=new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(canvas)));const code=decoder.decodeWithState(bitmap).getText();if(/^\d{9}$/.test(code)){void scan(code);return;}}}catch(e){if(!['NotFoundException','ChecksumException','FormatException'].includes(e.name)&&!(e instanceof window.ZXing.NotFoundException)){/* No readable barcode in this frame. */}}timer=setTimeout(tick,180);};
+ button.onclick=async()=>{if(changing||busy)return;changing=true;button.disabled=true;let stage='Camera permission';try{if(stream){stop();banner.textContent='SCAN';return;}if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)throw Error('Open the HTTPS site directly in Safari.');
+ try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:lens.value}}});}catch(e){if(!['OverconstrainedError','NotFoundError','TypeError'].includes(e.name))throw e;stream=await navigator.mediaDevices.getUserMedia({audio:false,video:true});}
+ stage='Video playback';video.muted=true;video.playsInline=true;video.srcObject=stream;reader.classList.add('live');await video.play();
+ stage='Barcode decoder';const Z=window.ZXing;if(!Z?.MultiFormatReader||!Z.HTMLCanvasElementLuminanceSource)throw Error('ZXing library failed to load. Check internet or content blockers.');decoder=new Z.MultiFormatReader();decoder.setHints(new Map([[Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.CODE_128,Z.BarcodeFormat.CODE_39,Z.BarcodeFormat.CODE_93,Z.BarcodeFormat.ITF,Z.BarcodeFormat.CODABAR]],[Z.DecodeHintType.TRY_HARDER,true]]));
+ lens.disabled=true;button.textContent='Stop camera';banner.textContent='SCANNING...';result.textContent='Align the full barcode inside the rectangle.';focus.disabled=false;
  const caps=capabilities();if(caps.zoom&&caps.zoom.max>caps.zoom.min){zoom.min=caps.zoom.min;zoom.max=caps.zoom.max;zoom.step=caps.zoom.step||.1;zoom.value=track()?.getSettings?.().zoom??caps.zoom.min;zoomWrap.hidden=false;}
- if((caps.focusMode??[]).includes('continuous'))void track().applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
- }catch(e){try{await stop()}catch{}banner.textContent='CAMERA ERROR';const detail=e.message??String(e);result.textContent='Camera could not start: '+detail+' — check Safari camera permissions, close other camera apps, or select the other camera and try again.';}finally{changing=false;button.disabled=false}};
- window.addEventListener('pagehide',()=>{release();if(scanner?.isScanning)scanner.stop().catch(()=>{})});
+ if((caps.focusMode??[]).includes('continuous'))void track().applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});timer=setTimeout(tick,200);
+ }catch(e){stop();banner.textContent='CAMERA ERROR';result.textContent=stage+' — '+(e.name??'Error')+': '+(e.message??String(e));}finally{changing=false;button.disabled=false}};
+ window.addEventListener('pagehide',stop);
  gate.replaceChildren();for(const g of check(await db.from('gate_checkpoint').select('*').order('id'))){const o=el('option',`${g.campus} — ${g.name} (${g.status})`);o.value=g.id;o.disabled=g.status==='Closed';gate.append(o)}
  const open=[...gate.options].find(o=>!o.disabled);if(open){gate.value=open.value;button.disabled=false;$('#manual button').disabled=false;}else{result.textContent='No open checkpoint available.';}
 
